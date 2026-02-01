@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Scanner Pro</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --success: #10b981;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+
+        header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        h2 { margin: 0; font-size: 1.25rem; color: var(--primary); letter-spacing: -0.5px; }
+
+        #webcam-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1/1;
+            background: #000;
+        }
+
+        #webcam-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover;
+        }
+
+        .controls {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            flex: 1;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:active { transform: scale(0.96); background: var(--primary-dark); }
+        
+        button.secondary {
+            background: #e2e8f0;
+            color: var(--text);
+            max-width: 60px;
+        }
+
+        #label-container {
+            padding: 0 20px 20px;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .prediction-item {
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 14px;
+            margin-bottom: 10px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .label-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .high-confidence .progress-fill { background: var(--success); }
+        .high-confidence .name { color: var(--success); }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h2>Detection Mask and No mask</h2>
+    </header>
+
+    <div id="webcam-wrapper">
+        <div id="webcam-container"></div>
+    </div>
+
+    <div class="controls">
+        <button type="button" id="start-btn" onclick="init()">
+            <span>🚀</span> เริ่มใช้งานกล้อง
+        </button>
+    </div>
+
+    <div id="label-container">
+        </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<script type="text/javascript">
+    const URL = "./"; 
+
+    let model, webcam, labelContainer, maxPredictions;
+    let isFacingUser = true;
+
+    async function init() {
+        document.getElementById("start-btn").innerText = "กำลังโหลดโมเดล...";
+        
+        try {
+            const modelURL = URL + "model.json";
+            const metadataURL = URL + "metadata.json";
+
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+
+            await setupWebcam();
+            
+            document.getElementById("start-btn").style.display = "none";
+            window.requestAnimationFrame(loop);
+
+            labelContainer = document.getElementById("label-container");
+            labelContainer.innerHTML = "";
+            for (let i = 0; i < maxPredictions; i++) {
+                const item = document.createElement("div");
+                item.className = "prediction-item";
+                item.innerHTML = `
+                    <div class="label-info">
+                        <span class="name">-</span>
+                        <span class="percent">0%</span>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill"></div></div>
+                `;
+                labelContainer.appendChild(item);
+            }
+        } catch (e) {
+            alert("เกิดข้อผิดพลาด: ตรวจสอบว่าใส่ Path Model ถูกต้องและใช้ HTTPS");
+            console.error(e);
+        }
+    }
+
+    async function setupWebcam() {
+        const size = 400;
+        const flip = isFacingUser; 
+        webcam = new tmImage.Webcam(size, size, flip);
+
+        const constraints = {
+            facingMode: isFacingUser ? "user" : "environment"
+        };
+        
+        await webcam.setup(constraints); 
+        await webcam.play();
+        document.getElementById("webcam-container").innerHTML = "";
+        document.getElementById("webcam-container").appendChild(webcam.canvas);
+    }
+
+    async function switchCamera() {
+        if (!webcam) return;
+        isFacingUser = !isFacingUser;
+        await webcam.stop();
+        await setupWebcam();
+    }
+
+    async function loop() {
+        webcam.update();
+        await predict();
+        window.requestAnimationFrame(loop);
+    }
+
+    async function predict() {
+        const prediction = await model.predict(webcam.canvas);
+        for (let i = 0; i < maxPredictions; i++) {
+            const classNode = labelContainer.childNodes[i];
+            const prob = prediction[i].probability;
+            const percentage = (prob * 100).toFixed(0);
+            
+            classNode.querySelector(".name").innerText = prediction[i].className;
+            classNode.querySelector(".percent").innerText = percentage + "%";
+            
+            const fill = classNode.querySelector(".progress-fill");
+            fill.style.width = percentage + "%";
+
+            if (prob > 0.8) {
+                classNode.classList.add("high-confidence");
+            } else {
+                classNode.classList.remove("high-confidence");
+            }
+        }
+    }
+</script>
+</body>
+</html>
