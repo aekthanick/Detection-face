@@ -3,52 +3,52 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>AI Scanner Pro</title>
+    <title>AI Scanner Pro - Fixed</title>
     <style>
         :root {
             --primary: #6366f1;
-            --primary-dark: #4f46e5;
             --bg: #f1f5f9;
             --card: #ffffff;
             --text: #1e293b;
-            --success: #10b981;
+            --accent: #10b981;
         }
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
         body {
-            font-family: 'Inter', -apple-system, sans-serif;
+            font-family: 'Segoe UI', system-ui, sans-serif;
             background-color: var(--bg);
             color: var(--text);
             margin: 0;
             display: flex;
-            justify-content: center;
-            min-height: 100vh;
-        }
-
-        .app-container {
-            width: 100%;
-            max-width: 480px;
-            background: var(--card);
-            min-height: 100vh;
-            display: flex;
             flex-direction: column;
-            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+            align-items: center;
+            min-height: 100vh;
+            padding: env(safe-area-inset-top) 20px 20px;
         }
 
-        header {
-            padding: 20px;
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--card);
+            padding: 25px;
+            border-radius: 28px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
             text-align: center;
-            border-bottom: 1px solid #e2e8f0;
+            margin-top: 20px;
         }
 
-        h2 { margin: 0; font-size: 1.25rem; color: var(--primary); letter-spacing: -0.5px; }
+        h2 { margin-top: 0; font-weight: 800; color: var(--primary); font-size: 1.5rem; }
 
-        #webcam-wrapper {
+        #webcam-container {
             position: relative;
             width: 100%;
             aspect-ratio: 1/1;
             background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
         }
 
         #webcam-container canvas {
@@ -57,63 +57,50 @@
             object-fit: cover;
         }
 
-        .controls {
-            padding: 20px;
-            display: flex;
-            gap: 10px;
-        }
-
         button {
-            flex: 1;
             background: var(--primary);
             color: white;
             border: none;
-            padding: 16px;
-            font-size: 16px;
-            font-weight: 600;
+            padding: 18px;
+            font-size: 18px;
+            font-weight: 700;
             border-radius: 16px;
             cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
         }
 
-        button:active { transform: scale(0.96); background: var(--primary-dark); }
-        
-        button.secondary {
-            background: #e2e8f0;
-            color: var(--text);
-            max-width: 60px;
-        }
+        button:active { transform: scale(0.96); opacity: 0.9; }
+        button:disabled { background: #cbd5e1; cursor: not-allowed; box-shadow: none; }
 
         #label-container {
-            padding: 0 20px 20px;
-            flex-grow: 1;
-            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
         }
 
         .prediction-item {
             background: #f8fafc;
             padding: 14px;
             border-radius: 14px;
-            margin-bottom: 10px;
             border: 1px solid #e2e8f0;
+            text-align: left;
         }
 
-        .label-info {
+        .label-text {
             display: flex;
             justify-content: space-between;
             margin-bottom: 8px;
-            font-size: 14px;
             font-weight: 700;
+            font-size: 15px;
         }
 
         .progress-bar {
             height: 10px;
             background: #e2e8f0;
-            border-radius: 5px;
+            border-radius: 6px;
             overflow: hidden;
         }
 
@@ -121,98 +108,94 @@
             height: 100%;
             background: var(--primary);
             width: 0%;
-            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: width 0.3s ease-out;
         }
 
-        .high-confidence .progress-fill { background: var(--success); }
-        .high-confidence .name { color: var(--success); }
+        .error-msg {
+            color: #ef4444;
+            background: #fef2f2;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 14px;
+            margin-top: 15px;
+            display: none;
+            border: 1px solid #fee2e2;
+        }
     </style>
 </head>
 <body>
 
-<div class="app-container">
-    <header>
-        <h2>Detection Mask and No mask</h2>
-    </header>
-
-    <div id="webcam-wrapper">
-        <div id="webcam-container"></div>
-    </div>
-
-    <div class="controls">
-        <button type="button" id="start-btn" onclick="init()">
-            <span>🚀</span> เริ่มใช้งานกล้อง
-        </button>
-    </div>
-
-    <div id="label-container">
-        </div>
+<div class="container">
+    <h2>AI Scanner Pro</h2>
+    <div id="webcam-container"></div>
+    <button type="button" id="start-btn" onclick="init()">🚀 เริ่มใช้งานกล้อง</button>
+    <div id="error-display" class="error-msg"></div>
+    <div id="label-container"></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
 
 <script type="text/javascript">
-    const URL = "./"; 
+    // บรรทัดนี้คือจุดตาย: ห้ามใส่ Path เครื่องคอมฯ เด็ดขาด ใช้ ./ เท่านั้น
+    const MY_MODEL_PATH = "./"; 
 
     let model, webcam, labelContainer, maxPredictions;
-    let isFacingUser = true;
 
     async function init() {
-        document.getElementById("start-btn").innerText = "กำลังโหลดโมเดล...";
+        const startBtn = document.getElementById("start-btn");
+        const errorDisplay = document.getElementById("error-display");
         
-        try {
-            const modelURL = URL + "model.json";
-            const metadataURL = URL + "metadata.json";
+        startBtn.disabled = true;
+        startBtn.innerText = "⌛ กำลังโหลดโมเดล...";
+        errorDisplay.style.display = "none";
 
+        try {
+            const modelURL = MY_MODEL_PATH + "model.json";
+            const metadataURL = MY_MODEL_PATH + "metadata.json";
+
+            // 1. โหลดโมเดล (ตรวจสอบว่าไฟล์ model.json อยู่ที่เดียวกับหน้าเว็บ)
             model = await tmImage.load(modelURL, metadataURL);
             maxPredictions = model.getTotalClasses();
 
-            await setupWebcam();
-            
-            document.getElementById("start-btn").style.display = "none";
+            // 2. ตั้งค่ากล้อง
+            const flip = true; 
+            webcam = new tmImage.Webcam(400, 400, flip); 
+            await webcam.setup(); 
+            await webcam.play();
             window.requestAnimationFrame(loop);
 
+            // 3. แสดงผลหน้าจอ
+            document.getElementById("webcam-container").appendChild(webcam.canvas);
             labelContainer = document.getElementById("label-container");
-            labelContainer.innerHTML = "";
+            labelContainer.innerHTML = ""; 
+            
             for (let i = 0; i < maxPredictions; i++) {
                 const item = document.createElement("div");
                 item.className = "prediction-item";
                 item.innerHTML = `
-                    <div class="label-info">
-                        <span class="name">-</span>
+                    <div class="label-text">
+                        <span class="name">รอประมวลผล...</span>
                         <span class="percent">0%</span>
                     </div>
                     <div class="progress-bar"><div class="progress-fill"></div></div>
                 `;
                 labelContainer.appendChild(item);
             }
+            startBtn.style.display = "none";
+
         } catch (e) {
-            alert("เกิดข้อผิดพลาด: ตรวจสอบว่าใส่ Path Model ถูกต้องและใช้ HTTPS");
             console.error(e);
+            startBtn.disabled = false;
+            startBtn.innerText = "❌ ลองใหม่อีกครั้ง";
+            errorDisplay.style.display = "block";
+            errorDisplay.innerHTML = `<b>เกิดข้อผิดพลาด:</b> 404 หาไฟล์ไม่เจอ<br>
+            <p style="text-align:left; font-size:12px;">
+            1. เช็คว่าชื่อไฟล์ใน GitHub เป็น <b>model.json</b> (ตัวเล็กล้วน)<br>
+            2. เช็คว่าอัพโหลดไฟล์ <b>weights.bin</b> ขึ้นไปหรือยัง<br>
+            3. เช็คว่า URL ถูกต้องหรือไม่
+            </p>`;
         }
-    }
-
-    async function setupWebcam() {
-        const size = 400;
-        const flip = isFacingUser; 
-        webcam = new tmImage.Webcam(size, size, flip);
-
-        const constraints = {
-            facingMode: isFacingUser ? "user" : "environment"
-        };
-        
-        await webcam.setup(constraints); 
-        await webcam.play();
-        document.getElementById("webcam-container").innerHTML = "";
-        document.getElementById("webcam-container").appendChild(webcam.canvas);
-    }
-
-    async function switchCamera() {
-        if (!webcam) return;
-        isFacingUser = !isFacingUser;
-        await webcam.stop();
-        await setupWebcam();
     }
 
     async function loop() {
@@ -225,19 +208,17 @@
         const prediction = await model.predict(webcam.canvas);
         for (let i = 0; i < maxPredictions; i++) {
             const classNode = labelContainer.childNodes[i];
-            const prob = prediction[i].probability;
-            const percentage = (prob * 100).toFixed(0);
+            const prob = (prediction[i].probability * 100).toFixed(0);
             
             classNode.querySelector(".name").innerText = prediction[i].className;
-            classNode.querySelector(".percent").innerText = percentage + "%";
+            classNode.querySelector(".percent").innerText = prob + "%";
+            classNode.querySelector(".progress-fill").style.width = prob + "%";
             
-            const fill = classNode.querySelector(".progress-fill");
-            fill.style.width = percentage + "%";
-
-            if (prob > 0.8) {
-                classNode.classList.add("high-confidence");
+            // เปลี่ยนสีตามความมั่นใจ
+            if(prob > 80) {
+                classNode.querySelector(".progress-fill").style.background = "#10b981";
             } else {
-                classNode.classList.remove("high-confidence");
+                classNode.querySelector(".progress-fill").style.background = "#6366f1";
             }
         }
     }
